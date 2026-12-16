@@ -1,0 +1,4 @@
+# Header_SubApp.txt (Go5.FengshuiMOMO) — the page headers (one page per line):   page-key | title | image link | sub-title
+# An empty part shows an em dash "—" and keeps its space. Optional:  scale | 0.7  = size of the page picture.
+scale | 0.7
+screen-fs-home | — |  | —

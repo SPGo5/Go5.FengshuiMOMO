@@ -1,0 +1,10 @@
+# starcolors.txt (Go5.FengshuiMOMO) — colours of the 9 star buttons, one per ELEMENT.   Format:   name | #rrggbb   (6-digit hex)
+# The button is drawn as a soft gradient of the colour (like the GYO lots). A missing or wrong line uses the built-in colour.
+# Stars:  1 = water · 2, 5, 8 = earth · 3, 4 = wood · 6, 7 = metal · 9 = fire
+water | #A9DDF5
+earth | #FFF1A6
+wood | #B4E8B8
+metal | #D6D9E0
+fire | #E6A5C8
+# colour of the number on every button
+text | #000073

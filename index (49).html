@@ -1,0 +1,453 @@
+<!-- === FILE: Momo 桃  |  REPO: Go5.FengshuiMOMO  |  upload it as "index.html" in that repo === -->
+<!--
+  Momo 桃 — annual Flying Stars chart (1900-2099). SPGo PORTAL, built on the 2Hs shell.
+  Shared design: https://spgo5.github.io/Go5.SHARED/spgo-core.css  spgo-core.js  spgo-extras.js
+  RULES KEPT: pressable buttons = sp-btn (only the --btn-* colours are overridden, commented) · year list = SPGo.datePicker (shared) ·
+  header/footer/splash/pop-ups = shared · never redeclare spgo-core.js globals · all wording/colours in txt files next to this page.
+  TXT FILES: Header_App.txt · Header_SubApp.txt · links.txt · splashes.txt · starcolors.txt (the 5 element colours of the star buttons).
+  Backend: SPGo Apps Script action  flyingStars  (file DSS_Fengshui.gs).  Visit counter: Stats key  visits_momo.
+  Google sign-in redirect: add  https://spgo5.github.io/Go5.FengshuiMOMO/index.html  to "Authorized redirect URIs".
+-->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="only light">
+  <meta name="darkreader-lock">
+  <meta name="theme-color" content="#00004a">
+  <link rel="manifest" href="manifest.json">
+  <title>Momo 桃 · SPGo</title>
+  <meta name="apple-mobile-web-app-title" content="Momo 桃">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="application-name" content="Momo 桃">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Crimson+Pro:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,700;1,300&family=Klee+One&family=IM+Fell+English:ital@0;1&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=Corinthia&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://spgo5.github.io/Go5.SHARED/spgo-core.css">
+<style>
+/* ── Momo-specific CSS only (everything else is shared) ── */
+#logout-popup button.btn-blue { border-color: rgba(0,191,255,0.4); color: rgba(0,191,255,0.85); }
+#screen-fs-login { background: linear-gradient(180deg, #000073 0%, #00004a 100%); justify-content: center; padding: 40px 24px; text-align: center; }
+.fs-wrap { width: 100%; max-width: 420px; display: flex; flex-direction: column; align-items: center; gap: 16px; }
+/* the year list is the shared date picker; this page needs the YEAR button only */
+#fs-picker .sp-dp-icon, #fs-picker .sp-dp-day, #fs-picker .sp-dp-month { display: none; }
+.fs-grid { display: grid; grid-template-columns: repeat(3, 84px); gap: 16px; justify-content: center; }
+/* star buttons: GYO Directory look (Cormorant Garamond, soft gradient). Colours = --btn-* tokens set in JS from starcolors.txt */
+.fs-star { height: 84px; padding: 0; font-family: 'Cormorant Garamond', serif; font-size: 46px; font-weight: 600; cursor: default; }
+.fs-chart { display: none; flex-direction: column; align-items: center; gap: 16px; width: 100%; }
+.fs-rot-grid { display: grid; grid-template-columns: repeat(3, 76px); gap: 12px; justify-content: center; margin-bottom: 16px; }
+.fs-rot-grid .sp-choice { padding: 14px 0; font-size: 14px; }
+</style>
+</head>
+<body>
+
+<!-- Profile pic corner -->
+<div id="profile-corner" onclick="toggleLogoutPopup()">
+  <img id="profile-corner-img" src="" alt="">
+  <div id="profile-corner-code"></div>
+</div>
+<div id="logout-popup">
+  <button class="btn-blue" onclick="showProfilePicUploader()">👤 Change profile pic</button>
+  <button class="btn-blue" onclick="useDefaultProfilePic()">👤 Use default profile pic</button>
+  <button onclick="doLogout()">⟵ Log out</button>
+</div>
+
+<!-- Profile Pic Uploader Modal -->
+<div id="profile-pic-modal" style="display:none; position:fixed; inset:0; z-index:99999; background:rgba(0,0,40,0.92); flex-direction:column; align-items:center; justify-content:center; padding:24px;">
+  <div style="background:#000073; border:1px solid rgba(0,191,255,0.3); border-radius:16px; padding:24px; width:100%; max-width:380px; display:flex; flex-direction:column; align-items:center; gap:16px;">
+    <div style="font-family:'Cinzel',serif; font-size:14px; color:var(--sky,#00BFFF); letter-spacing:0.12em;">Change Profile Pic</div>
+    <div class="sp-hint sp-warn" style="margin:0;">Replacing this photo permanently deletes it. There's no profile album like Facebook.</div>
+    <div id="ppu-step1" style="width:100%; display:flex; flex-direction:column; align-items:center; gap:12px;">
+      <label style="width:100%; padding:14px; background:rgba(0,191,255,0.1); border:1px dashed rgba(0,191,255,0.4); border-radius:10px; text-align:center; cursor:pointer; font-family:'Crimson Pro',serif; font-size:14px; color:#00BFFF;">
+        📁 Pick a photo
+        <input type="file" accept="image/*" id="ppu-file-input" style="display:none;" onchange="ppuFileChosen(this)">
+      </label>
+    </div>
+    <div id="ppu-step2" style="display:none; width:100%; flex-direction:column; align-items:center; gap:12px;">
+      <div class="sp-hint" style="margin:0;">Drag to reposition · Pinch or scroll to zoom</div>
+      <div class="sp-hint" style="margin:-6px 0 0;">Tap the circle to pick a different photo</div>
+      <div id="ppu-crop-wrap" style="position:relative; width:260px; height:260px; border-radius:50%; overflow:hidden; border:3px solid rgba(204,255,0,0.8); cursor:grab; touch-action:none; flex-shrink:0;" ondblclick="document.getElementById('ppu-file-input').click()">
+        <img id="ppu-img" style="position:absolute; transform-origin:top left;" draggable="false">
+      </div>
+      <div style="display:flex; gap:10px; width:100%;">
+        <button data-tip="zoom-out" onclick="ppuZoom(-0.1)" style="flex:1; padding:10px; background:rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.2); color:white; border-radius:8px; font-size:18px; cursor:pointer;">−</button>
+        <button data-tip="zoom-in" onclick="ppuZoom(0.1)" style="flex:1; padding:10px; background:rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.2); color:white; border-radius:8px; font-size:18px; cursor:pointer;">+</button>
+      </div>
+      <button id="ppu-fit-btn" onclick="ppuFitObject()" style="width:100%; padding:10px; background:rgba(204,255,0,0.12); border:1px solid rgba(204,255,0,0.5); color:#ccff00; border-radius:8px; font-family:'Cinzel',serif; font-size:12px; letter-spacing:0.1em; cursor:pointer;">⊡ Fit object inside circle</button>
+      <button onclick="ppuUpload()" id="ppu-upload-btn" style="width:100%; padding:14px; background:#00BFFF; color:#000073; font-family:'Cinzel',serif; font-size:13px; font-weight:700; border:none; border-radius:10px; cursor:pointer; letter-spacing:0.1em;">Save & Upload</button>
+      <div id="ppu-status" style="font-family:'Crimson Pro',serif; font-size:13px; color:rgba(255,255,255,0.7); font-style: normal; text-align:center; min-height:20px;"></div>
+    </div>
+    <button onclick="closePpuModal()" style="background:none; border:none; color:rgba(255,255,255,0.4); font-family:'Cinzel',serif; font-size:11px; cursor:pointer; letter-spacing:0.1em;">✕ Cancel</button>
+  </div>
+</div>
+
+
+<!-- LOGIN -->
+<div id="screen-fs-login" class="screen active" data-screen-name="Login">
+  <div class="sp-header" data-name="Momo 桃" data-logo="" data-sub="Annual Flying Stars"></div>
+  <div class="card" onclick="startGoogleLogin()" style="max-width:320px;width:100%;justify-content:center;gap:12px;cursor:pointer;">
+    <svg width="20" height="20" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
+    <span style="font-family:'Cinzel',serif;font-size:14px;color:white;">Sign in with Google</span>
+  </div>
+  <div class="card" onclick="guestLogin()" style="max-width:320px;width:100%;justify-content:center;gap:12px;cursor:pointer;margin-top:12px;">
+    <span style="font-size:20px;">👤</span>
+    <span style="font-family:'Cinzel',serif;font-size:14px;color:white;">Access as guest</span>
+  </div>
+  <div id="login-error-fs" class="sp-status" style="margin-top:16px;display:none;max-width:320px;text-align:center;"></div>
+  <div class="sp-footer" data-stat="visits_momo"></div>
+</div>
+
+<!-- VERIFYING -->
+<div id="screen-fs-verify" class="screen" style="justify-content:center;gap:20px;" data-screen-name="Verifying">
+  <img data-logo class="sp-loading-img" alt="" style="width:80px;height:auto;object-fit:contain;">
+  <div class="sp-loading">Loading…</div>
+</div>
+
+<!-- SPLASH (picture pool in splashes.txt; empty pool = solid colour) -->
+<div id="screen-fs-splash" class="screen" style="padding:0; position:relative; overflow:hidden;" data-screen-name="Momo 桃">
+  <div id="fs-splash-bg" class="sp-splash-bg" style="position:absolute; inset:0; z-index:0;"></div>
+  <div style="position:absolute; inset:0; background: rgba(0,0,50,0.45); z-index:1;"></div>
+  <div style="position:relative; z-index:2; display:flex; flex-direction:column; align-items:center; justify-content:center; min-height:100dvh; padding: 40px 20px; text-align:center;" onclick="fsEnter()">
+    <div class="brand brand--lg" style="margin-bottom:30px;">
+      <div class="brand-title" data-brand-name>Momo 桃</div>
+      <img class="brand-logo" data-logo alt="">
+      <div class="brand-sub" data-brand-sub>Annual Flying Stars</div>
+    </div>
+    <div class="sp-hint" style="margin-bottom:40px">Tap anywhere to enter</div>
+  </div>
+</div>
+
+<!-- HOME = the chart page -->
+<div id="screen-fs-home" class="screen sp-has-bg" data-screen-name="Momo 桃">
+  <div class="sp-page-bg"></div>
+  <div class="sp-page-bg-dim"></div>
+  <div class="inner-header"><button class="back-btn" type="button" onclick="fsToSuperPortal()">‹<span class="back-btn-label">Super Portal</span></button></div>
+  <div class="sp-header" data-name="Momo 桃" data-logo="" data-sub="Annual Flying Stars"></div>
+  <div class="fs-wrap sp-blocks">
+    <div id="fs-picker" style="width:100%; display:flex; flex-direction:column; align-items:center;"></div>
+    <div class="sp-note">All fengshui years start from approximately Feb 4th till Feb 4th the following year.</div>
+    <div id="fs-err" class="sp-status" style="display:none;"></div>
+    <div id="fs-out" class="fs-chart">
+      <div class="sp-note" id="fs-title"></div>
+      <div id="fs-grid" class="fs-grid"></div>
+      <button class="sp-btn sp-btn--std" type="button" onclick="fsRotOpen()">Rotate chart ↻</button>
+      <div id="fs-rot-wrap" class="fs-chart">
+        <div class="sp-note" id="fs-rot-title"></div>
+        <div id="fs-grid2" class="fs-grid"></div>
+      </div>
+    </div>
+  </div>
+  <div class="sp-footer" data-stat="visits_momo"></div>
+</div>
+
+<!-- ROTATE pop-up: choose the sector that sits at the top -->
+<div class="sp-pop sp-pop-clear" id="fs-rot-pop" onclick="if(event.target===this)fsRotClose()"><div class="sp-pop-card">
+  <button class="sp-pop-x" type="button" onclick="fsRotClose()">✕</button>
+  <div class="sp-pop-title">Which sector at the top?</div>
+  <div id="fs-rot-body"></div>
+</div></div>
+
+<div id="fs-busy" class="sp-busy"><div class="sp-busy-text" id="fs-busy-text">Loading</div></div>
+
+<script src="https://spgo5.github.io/Go5.SHARED/spgo-core.js"></script>
+<script src="https://spgo5.github.io/Go5.SHARED/spgo-extras.js"></script>
+<script>
+// Momo 桃 — annual Flying Stars (sibling of GYO, Kosame DSS, Kami, 2Hs)
+function renderScreen(screenId) {
+  document.querySelectorAll('.screen').forEach(s => { s.classList.remove('active'); s.style.display = 'none'; });
+  const el = document.getElementById(screenId);
+  if (el) { el.style.display = 'flex'; el.classList.add('active'); window.scrollTo(0, 0); }
+}
+function goTo(screenId, _fromPopState) {
+  renderScreen(screenId);
+  if (!_fromPopState) {
+    try { history.pushState({ spgoScreen: screenId }, '', location.pathname + location.hash); } catch(e) {}
+  }
+}
+window.addEventListener('popstate', function(e) { if (e.state && e.state.spgoGuard) return; goTo((e.state && e.state.spgoScreen) || 'screen-fs-home', true); });
+// Back-button floor: launched on its own -> the Momo home is the last back destination; launched inside SPGo -> back may return to SPGo (shared system, spgo-extras.js)
+if (!(window.SPGo && SPGo.homeGuard && SPGo.homeGuard({ home: 'screen-fs-home' }))) {
+  try { history.replaceState({ spgoScreen: 'screen-fs-home' }, '', location.pathname + location.hash); } catch(e) {}
+}
+
+
+// ── Login ──
+function showLoginError(msg) {
+  const el = document.getElementById('login-error-fs');
+  if (el) { el.textContent = msg; el.style.display = 'block'; }
+  goTo('screen-fs-login');
+}
+function showVerifying() { goTo('screen-fs-verify'); }
+
+// The Google OAuth redirect address is THIS page's address.
+// It must be listed under "Authorized redirect URIs" in Google Cloud Console.
+function fsRedirectUri() {
+  let p = window.location.pathname;
+  if (p.charAt(p.length - 1) === '/') p += 'index.html';
+  return window.location.origin + p;
+}
+
+function startGoogleLogin() {
+  const el = document.getElementById('login-error-fs');
+  if (el) el.style.display = 'none';
+  const params = new URLSearchParams({
+    client_id: GOOGLE_CLIENT_ID,
+    redirect_uri: fsRedirectUri(),
+    response_type: 'token',
+    scope: 'email profile',
+    prompt: 'select_account'
+  });
+  window.location.href = 'https://accounts.google.com/o/oauth2/v2/auth?' + params.toString();
+}
+
+async function validateWithToken(token) {
+  showVerifying();
+  try {
+    const resp = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+      headers: { Authorization: 'Bearer ' + token }
+    });
+    if (!resp.ok) { showLoginError('Google userinfo failed: ' + resp.status); return; }
+    const info = await resp.json();
+    const email = info.email;
+    if (!email) { showLoginError('Could not get your email. Please try again.'); return; }
+
+    gasJsonp('action=validateEmail&email=' + encodeURIComponent(email), function(data) {
+      if (data.valid) {
+        currentUser = data.idCode || email;
+        currentUserName = data.name || data.idCode || email;
+        currentFsSubscriber = data.fsSubscriber === true;
+        currentHasPortal = data.hasPortal === true;
+        currentHasBara = data.hasBara === true;
+        currentTier = data.tier || 0;
+        isGuest = false;
+        try {
+          localStorage.setItem('go_saved_user', JSON.stringify({
+            user: currentUser, name: currentUserName,
+            fs: currentFsSubscriber, portal: currentHasPortal,
+            hasBara: currentHasBara, tier: currentTier,
+            email: email, savedAt: Date.now()
+          }));
+        } catch(e) {}
+        setHomeState();
+        updateProfileCorner();
+      } else {
+        showLoginError('Your account (' + email + ') is not registered.');
+      }
+    }, function(err) {
+      showLoginError('Backend (Apps Script) connection failed: ' + err);
+    });
+  } catch(e) {
+    showLoginError('Google userinfo request threw: ' + e.message);
+  }
+}
+
+function checkOAuthReturn() {
+  const hash = window.location.hash;
+  if (hash && hash.includes('access_token')) {
+    const params = new URLSearchParams(hash.substring(1));
+    const token = params.get('access_token');
+    if (token) {
+      history.replaceState({}, '', window.location.pathname);
+      validateWithToken(token);
+      return;
+    }
+  }
+  try {
+    const saved = localStorage.getItem('go_saved_user');
+    if (saved) {
+      const s = JSON.parse(saved);
+      const age = Date.now() - (s.savedAt || 0);
+      if (age < 30 * 24 * 3600 * 1000 && s.user && s.email) {
+        currentUser = s.user;
+        currentUserName = s.name || s.user;
+        currentFsSubscriber = !!s.fs;
+        currentHasPortal = !!s.portal;
+        currentHasBara = !!s.hasBara;
+        currentTier = s.tier || 0;
+        isGuest = false;
+        setHomeState();
+        updateProfileCorner();
+        return;
+      } else {
+        localStorage.removeItem('go_saved_user');
+      }
+    }
+  } catch(e) {}
+  goTo('screen-fs-login');
+}
+
+// ── Home state: splash first ──
+function setHomeState() { goTo('screen-fs-splash'); }
+
+// Guest: no Google sign-in, no saved session (a reload goes back to the login page)
+function guestLogin() {
+  isGuest = true;
+  currentUser = 'GUEST';
+  currentUserName = 'Guest';
+  currentTier = 0;
+  setHomeState();
+  updateProfileCorner();
+}
+
+// ── Logout ──
+function toggleLogoutPopup() {
+  const popup = document.getElementById('logout-popup');
+  if (!popup) return;
+  popup.style.display = popup.style.display === 'flex' ? 'none' : 'flex';
+}
+function doLogout() {
+  try { localStorage.removeItem('go_saved_user'); } catch(e) {}
+  const popup = document.getElementById('logout-popup');
+  if (popup) popup.style.display = 'none';
+  currentUser = null; currentUserName = 'Guest';
+  currentFsSubscriber = false; currentHasPortal = false;
+  currentHasBara = false; currentTier = 0; isGuest = false;
+  updateProfileCorner();
+  goTo('screen-fs-login');
+}
+
+// Hooks that the shared core may call
+function applyTierGating() {}
+function applyFsSubscriberGating() {}
+function showIdInput() {}
+function loginWithId() {}
+function handleGoogleLogin() {}
+function initGoogleAuth() {}
+function getTimeGreeting() { const h = new Date().getHours(); return h<12?'Good morning':h<17?'Good afternoon':h<21?'Good evening':'Good night'; }
+
+// ── Full screen on entering (browser only; the installed app is already full screen) ──
+function fsIsApp() { if (document.fullscreenElement || document.webkitFullscreenElement) return false; return !!((window.matchMedia && window.matchMedia('(display-mode: fullscreen), (display-mode: standalone), (display-mode: minimal-ui)').matches) || navigator.standalone); }
+function fsFsOK() { const d = document; return !fsIsApp() && !!(d.fullscreenEnabled || d.webkitFullscreenEnabled); }
+function fsFsOn() { const d = document; return !!(d.fullscreenElement || d.webkitFullscreenElement); }
+function fsFsEnter() {
+  if (!fsFsOK() || fsFsOn()) return;
+  const e = document.documentElement;
+  try { const p = (e.requestFullscreen || e.webkitRequestFullscreen).call(e); if (p && p.catch) p.catch(function () {}); } catch (x) {}
+}
+function fsEnter() {
+  fsFsEnter();
+  // the splash / login entry is REPLACED by home (not stacked), so back from home never shows the splash again
+  renderScreen('screen-fs-home');
+  try { history.replaceState({ spgoScreen: 'screen-fs-home' }, '', location.pathname + location.hash); } catch(e) {}
+}
+
+
+// ================================================================
+// TXT FILES next to this page: links.txt (addresses) and starcolors.txt (colours of the star buttons); header = Header_App.txt via SPGo.header()
+// ================================================================
+const FS_LINKS = { 'super-portal': 'https://spgo5.github.io/Go5/' };
+const FS_COL = { water: '#A9DDF5', earth: '#FFF1A6', wood: '#B4E8B8', metal: '#D6D9E0', fire: '#E6A5C8', text: '#000073' };
+const FS_EL = { 1: 'water', 2: 'earth', 5: 'earth', 8: 'earth', 3: 'wood', 4: 'wood', 6: 'metal', 7: 'metal', 9: 'fire' };
+function fsReadTxt(f) { return fetch(f, { cache: 'no-cache' }).then(function (r) { return r.ok ? r.text() : ''; }).catch(function () { return ''; }); }
+function fsParseTxt(t, fn) {
+  t.split(/\r?\n/).forEach(function (l) {
+    l = l.replace(/^\uFEFF/, '').trim(); if (!l || l.charAt(0) === '#') return;
+    const p = l.indexOf('|'); if (p < 0) return; fn(l.slice(0, p).trim().toLowerCase(), l.slice(p + 1).trim());
+  });
+}
+function fsLoadTxt() {
+  return Promise.all([fsReadTxt('links.txt'), fsReadTxt('starcolors.txt')]).then(function (a) {
+    fsParseTxt(a[0], function (k, v) { if (k in FS_LINKS) FS_LINKS[k] = v; });
+    fsParseTxt(a[1], function (k, v) { if (k in FS_COL && /^#[0-9a-f]{6}$/i.test(v)) FS_COL[k] = v; });
+  });
+}
+function fsToSuperPortal() { if (FS_LINKS['super-portal']) location.href = FS_LINKS['super-portal']; }
+
+// ================================================================
+// MOMO MODULE — annual Flying Stars
+// ================================================================
+const FS_STD  = ['SE','S','SW','E','C','W','NE','N','NW'];     // standard layout, row by row (south at the top)
+const FS_RING = ['SE','S','SW','W','NW','N','NE','E'];         // the 8 sectors clockwise, starting top-left
+const FS_CELL = [0,1,2,5,8,7,6,3];                             // grid cell of each ring position
+const FS_KEEP = 'momo_top';
+let fsData = null, fsYear = 0, fsTop = '', fsKeepOn = false, fsBusyOn = false, fsPicker = null;
+
+function fsKept() { try { const v = localStorage.getItem(FS_KEEP) || ''; return FS_RING.indexOf(v) >= 0 ? v : ''; } catch (e) { return ''; } }
+function fsMix(h, p) { const n = parseInt(h.slice(1), 16); return '#' + [n >> 16, (n >> 8) & 255, n & 255].map(function (v) { return Math.round(v + (255 - v) * p).toString(16).padStart(2, '0'); }).join(''); }
+function fsStar(n) {
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'sp-btn fs-star'; b.textContent = n;
+  const c = FS_COL[FS_EL[n]] || '#D6D9E0';
+  // OVERRIDE of the shared pressable-button rule (Momo only): the colour of a star button follows its element (starcolors.txt)
+  b.style.setProperty('--btn-bg', 'linear-gradient(145deg,' + fsMix(c, 0.45) + ',' + c + ')');
+  b.style.setProperty('--btn-fg', FS_COL.text);
+  b.style.setProperty('--btn-border', 'rgba(255,255,255,0.55)');
+  b.style.setProperty('--btn-glow', parseInt(c.slice(1, 3), 16) + ',' + parseInt(c.slice(3, 5), 16) + ',' + parseInt(c.slice(5, 7), 16));
+  return b;
+}
+// sector shown in each of the 9 cells when `top` is at the top ('' = standard)
+function fsLayout(top) {
+  const i = top ? FS_RING.indexOf(top) : 1, cells = new Array(9); cells[4] = 'C';
+  FS_RING.forEach(function (_, k) { cells[FS_CELL[k]] = FS_RING[(k + i - 1 + 8) % 8]; });
+  return cells;
+}
+function fsDraw(el, top) { el.textContent = ''; fsLayout(top).forEach(function (s) { el.appendChild(fsStar(fsData.stars[s])); }); }
+function fsShow() {
+  document.getElementById('fs-title').textContent = 'Flying stars of ' + fsYear;
+  fsDraw(document.getElementById('fs-grid'), '');
+  const t = fsTop || fsKept(), w = document.getElementById('fs-rot-wrap');
+  if (t && t !== 'S') { document.getElementById('fs-rot-title').textContent = t + ' at the top'; fsDraw(document.getElementById('fs-grid2'), t); w.style.display = 'flex'; }
+  else w.style.display = 'none';
+  document.getElementById('fs-out').style.display = 'flex';
+}
+function fsBusy(on, t) { fsBusyOn = on; document.getElementById('fs-busy-text').textContent = t || 'Loading'; document.getElementById('fs-busy').classList.toggle('show', on); }
+function fsLoad(y) {
+  if (fsBusyOn || (fsData && y === fsYear)) return;
+  const err = document.getElementById('fs-err'); err.style.display = 'none'; fsBusy(true, 'Loading');
+  const fail = function (m) { fsBusy(false); document.getElementById('fs-out').style.display = 'none'; err.textContent = m; err.style.display = 'block'; };
+  gasJsonp('action=flyingStars&year=' + y, function (d) {
+    if (!d || d.error || !d.stars) { fail('No chart found for ' + y + '.'); return; }
+    fsData = d; fsYear = y; fsBusy(false); fsShow();
+  }, function () { fail('Error connecting. Try again.'); }, 20000);
+}
+
+// ── Rotate: pick the sector that sits at the top (3x3 in the standard layout; centre = back to standard) ──
+function fsKeepSet(on) {
+  fsKeepOn = on;
+  try { if (on && fsTop) localStorage.setItem(FS_KEEP, fsTop); if (!on) localStorage.removeItem(FS_KEEP); } catch (e) {}
+}
+function fsRotPick(s) {
+  if (s === 'C') { fsTop = ''; fsKeepSet(false); }
+  else { fsTop = s; if (fsKeepOn) fsKeepSet(true); }
+  fsRotClose(); fsShow();
+}
+function fsRotOpen() {
+  const body = document.getElementById('fs-rot-body'), cur = fsTop || fsKept(); body.textContent = '';
+  const g = document.createElement('div'); g.className = 'fs-rot-grid';
+  FS_STD.forEach(function (s) {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'sp-btn sp-choice' + (s === cur ? ' is-on' : '');
+    b.textContent = s === 'C' ? '↺' : s; b.onclick = function () { fsRotPick(s); }; g.appendChild(b);
+  });
+  body.appendChild(g);
+  const k = document.createElement('button'); k.type = 'button'; k.className = 'sp-btn sp-choice' + (fsKeepOn ? ' is-on' : ''); k.textContent = '📌 Keep for every chart';
+  k.onclick = function () { fsKeepSet(!fsKeepOn); k.classList.toggle('is-on', fsKeepOn); };
+  const row = document.createElement('div'); row.className = 'sp-choice-row'; row.appendChild(k); body.appendChild(row);
+  document.getElementById('fs-rot-pop').style.display = 'flex';
+}
+function fsRotClose() { document.getElementById('fs-rot-pop').style.display = 'none'; }
+
+// ── Init ──
+document.addEventListener('click', function(e) {
+  const popup = document.getElementById('logout-popup');
+  const corner = document.getElementById('profile-corner');
+  if (popup && popup.style.display === 'flex' && corner && !popup.contains(e.target) && !corner.contains(e.target)) popup.style.display = 'none';
+  // the logo of the header goes back to the Momo home page from the inner screens
+  if (e.target.closest && e.target.closest('.sp-header[data-home] .sp-header-logo')) goTo('screen-fs-home');
+});
+
+function fsStart() {
+  fsKeepOn = !!fsKept();
+  fsPicker = SPGo.datePicker({ mount: document.getElementById('fs-picker'), years: { mode: 'center', center: new Date().getFullYear(), min: 1900, max: 2099 } });
+  // the shared picker has no "year chosen" event: watch its Year button (it is repainted every time a year is picked)
+  new MutationObserver(function () { fsLoad(fsPicker.get().y); }).observe(document.querySelector('#fs-picker .sp-dp-year'), { childList: true, characterData: true, subtree: true });
+  SPGo.splash({ list: 'splashes.txt', key: 'fs_last_splash', splash: 'fs-splash-bg' });   // empty splashes.txt = solid colour
+  SPGo.footer();
+  SPGo.header();
+  fsLoadTxt();
+  checkOAuthReturn();
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fsStart); else fsStart();
+</script>
+</body>
+</html>

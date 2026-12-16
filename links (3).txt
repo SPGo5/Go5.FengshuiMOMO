@@ -1,0 +1,3 @@
+# links.txt (Go5.FengshuiMOMO) — web addresses and pictures.  Format:   name | link   (# = note, keep the  | )
+# A line that is MISSING uses the built-in address.
+super-portal | https://spgo5.github.io/Go5/
