@@ -1,0 +1,11 @@
+{
+  "name": "Momo 桃",
+  "short_name": "Momo",
+  "description": "Annual Flying Stars",
+  "start_url": ".",
+  "display": "fullscreen",
+  "orientation": "portrait",
+  "background_color": "#00004a",
+  "theme_color": "#00004a",
+  "icons": []
+}
