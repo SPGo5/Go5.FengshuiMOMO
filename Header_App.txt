@@ -1,4 +1,4 @@
-# Header_App.txt (Go5.FengshuiMOMO) — what the standard HEADER shows in this app and the name / logo / line on the splash.
+# Header_App.txt (Go5.MOMO) — what the standard HEADER shows in this app and the name / logo / line on the splash.
 # Format:   name | text      One line each. # = note. Keep the  |  . Logo = a DIRECT image link.
 # ⚠ If a line is wrong or missing the page uses the built-in text, nothing breaks.
 name | Momo 桃
@@ -6,3 +6,5 @@ logo |
 sub | Annual Flying Stars
 # Optional: logo size (more than 0 and up to 1.5). Delete the line for the standard size.
 # logo-scale | 1
+# Small picture for the browser tab, bookmark and home screen (a DIRECT image link, about 192 x 192). Delete the line to keep the built-in icon.
+favicon |
