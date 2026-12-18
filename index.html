@@ -1,10 +1,11 @@
 <!-- === FILE: Momo 桃  |  REPO: Go5.FengshuiMOMO  |  upload it as "index.html" in that repo === -->
 <!--
-  Momo 桃 — annual Flying Stars chart (1900-2099). SPGo PORTAL, built on the 2Hs shell.
+  Momo 桃 — annual and monthly Flying Stars charts (1900-2099). SPGo PORTAL, built on the 2Hs shell.
   Shared design: https://spgo5.github.io/Go5.SHARED/spgo-core.css  spgo-core.js  spgo-extras.js
   RULES KEPT: pressable buttons = sp-btn (only the --btn-* colours are overridden, commented) · year list = SPGo.datePicker (shared) ·
   header/footer/splash/pop-ups = shared · never redeclare spgo-core.js globals · all wording/colours in txt files next to this page.
   TXT FILES: Header_App.txt · Header_SubApp.txt · links.txt · splashes.txt · starcolors.txt (the 5 element colours of the star buttons).
+  DIGITS: digits/N-V.png (N = 1-9, V = 0-3) = your handwriting, 4 versions of every star, used as masks (colour = the "text" line of starcolors.txt).
   Backend: SPGo Apps Script action  flyingStars  (file DSS_Fengshui.gs).  Visit counter: Stats key  visits_momo.
   Google sign-in redirect: add  https://spgo5.github.io/Go5.FengshuiMOMO/index.html  to "Authorized redirect URIs".
 -->
@@ -35,7 +36,13 @@
 #fs-picker .sp-dp-icon, #fs-picker .sp-dp-day, #fs-picker .sp-dp-month { display: none; }
 .fs-grid { display: grid; grid-template-columns: repeat(3, 84px); gap: 16px; justify-content: center; }
 /* star buttons: GYO Directory look (Cormorant Garamond, soft gradient). Colours = --btn-* tokens set in JS from starcolors.txt */
-.fs-star { height: 84px; padding: 0; font-family: 'Cormorant Garamond', serif; font-size: 46px; font-weight: 600; cursor: default; }
+.fs-star { position: relative; height: 84px; padding: 0; cursor: pointer; }
+/* the digit = one of 4 handwritten versions (digits/N-V.png) used as a mask, so the soft tails stay exactly as drawn */
+.fs-dig { position: absolute; inset: 9px; pointer-events: none; background: var(--btn-fg); -webkit-mask: var(--dig) center / contain no-repeat; mask: var(--dig) center / contain no-repeat; }
+.fs-big { width: min(80vw, 320px); height: min(80vw, 320px); border-radius: 18px; animation: fsZoomIn 0.38s cubic-bezier(.2,.9,.3,1.15); }
+.fs-big .fs-dig { inset: 8%; }
+@keyframes fsZoomIn { from { transform: scale(0.2); opacity: 0; } to { transform: none; opacity: 1; } }
+#fs-lo-label { font-family: var(--font-han); font-size: 26px; letter-spacing: 0.2em; opacity: 0; transition: opacity 0.6s ease; min-height: 1.3em; }
 .fs-chart { display: none; flex-direction: column; align-items: center; gap: 16px; width: 100%; }
 .fs-rot-grid { display: grid; grid-template-columns: repeat(3, 76px); gap: 12px; justify-content: center; margin-bottom: 16px; }
 .fs-rot-grid .sp-choice { padding: 14px 0; font-size: 14px; }
@@ -109,17 +116,17 @@
 <div id="screen-fs-splash" class="screen" style="padding:0; position:relative; overflow:hidden;" data-screen-name="Momo 桃">
   <div id="fs-splash-bg" class="sp-splash-bg" style="position:absolute; inset:0; z-index:0;"></div>
   <div style="position:absolute; inset:0; background: rgba(0,0,50,0.45); z-index:1;"></div>
-  <div style="position:relative; z-index:2; display:flex; flex-direction:column; align-items:center; justify-content:center; min-height:100dvh; padding: 40px 20px; text-align:center;" onclick="fsEnter()">
+  <div style="position:relative; z-index:2; display:flex; flex-direction:column; align-items:center; justify-content:center; min-height:100dvh; padding: 40px 20px; text-align:center;">
     <div class="brand brand--lg" style="margin-bottom:30px;">
       <div class="brand-title" data-brand-name>Momo 桃</div>
-      <img class="brand-logo" data-logo alt="">
       <div class="brand-sub" data-brand-sub>Annual Flying Stars</div>
     </div>
-    <div class="sp-hint" style="margin-bottom:40px">Tap anywhere to enter</div>
+    <div id="fs-lo-grid" class="fs-grid"></div>
+    <div class="sp-hint" style="margin-top:30px">Press on any star to enter.</div>
   </div>
 </div>
 
-<!-- HOME = the chart page -->
+<!-- HOME = year + month, two buttons -->
 <div id="screen-fs-home" class="screen sp-has-bg" data-screen-name="Momo 桃">
   <div class="sp-page-bg"></div>
   <div class="sp-page-bg-dim"></div>
@@ -127,20 +134,39 @@
   <div class="sp-header" data-name="Momo 桃" data-logo="" data-sub="Annual Flying Stars"></div>
   <div class="fs-wrap sp-blocks">
     <div id="fs-picker" style="width:100%; display:flex; flex-direction:column; align-items:center;"></div>
-    <div class="sp-note">All fengshui years start from approximately Feb 4th till Feb 4th the following year.</div>
+    <button class="sp-btn sp-btn--std" type="button" onclick="fsYearChart()">Year chart</button>
+    <button class="sp-btn sp-btn--std" type="button" onclick="fsMonthChart()">Month chart</button>
     <div id="fs-err" class="sp-status" style="display:none;"></div>
-    <div id="fs-out" class="fs-chart">
-      <div class="sp-note" id="fs-title"></div>
-      <div id="fs-grid" class="fs-grid"></div>
-      <button class="sp-btn sp-btn--std" type="button" onclick="fsRotOpen()">Rotate chart ↻</button>
-      <div id="fs-rot-wrap" class="fs-chart">
-        <div class="sp-note" id="fs-rot-title"></div>
-        <div id="fs-grid2" class="fs-grid"></div>
-      </div>
+    <div class="sp-note">All fengshui years start from approximately Feb 4th till Feb 4th the following year.</div>
+  </div>
+  <div class="sp-footer" data-stat="visits_momo"></div>
+</div>
+
+<!-- CHART = year chart or month chart (same page) -->
+<div id="screen-fs-chart" class="screen sp-has-bg" data-screen-name="Flying Stars">
+  <div class="sp-page-bg"></div>
+  <div class="sp-page-bg-dim"></div>
+  <div class="inner-header"><button class="back-btn" type="button" onclick="goTo('screen-fs-home')">‹<span class="back-btn-label">Momo 桃</span></button></div>
+  <div class="sp-header" data-home data-name="Momo 桃" data-logo="" data-sub="Annual Flying Stars"></div>
+  <div class="fs-wrap sp-blocks">
+    <div class="sp-note" id="fs-title"></div>
+    <div id="fs-grid" class="fs-grid"></div>
+    <div class="sp-note" id="fs-lo-label">洛書</div>
+    <button class="sp-btn sp-btn--std" type="button" onclick="fsRotOpen()">Rotate chart ↻</button>
+    <div id="fs-rot-wrap" class="fs-chart">
+      <div class="sp-note" id="fs-rot-title"></div>
+      <div id="fs-grid2" class="fs-grid"></div>
     </div>
   </div>
   <div class="sp-footer" data-stat="visits_momo"></div>
 </div>
+
+<!-- MONTH pop-up: 寅 (1) … 丑 (12) -->
+<div class="sp-pop sp-pop-clear" id="fs-mon-pop" onclick="if(event.target===this)fsMonClose()"><div class="sp-pop-card">
+  <button class="sp-pop-x" type="button" onclick="fsMonClose()">✕</button>
+  <div class="sp-pop-title">Month</div>
+  <div id="fs-mon-body"></div>
+</div></div>
 
 <!-- ROTATE pop-up: choose the sector that sits at the top -->
 <div class="sp-pop sp-pop-clear" id="fs-rot-pop" onclick="if(event.target===this)fsRotClose()"><div class="sp-pop-card">
@@ -148,6 +174,9 @@
   <div class="sp-pop-title">Which sector at the top?</div>
   <div id="fs-rot-body"></div>
 </div></div>
+
+<!-- ZOOM pop-up: a pressed star, big -->
+<div class="sp-pop sp-pop-clear" id="fs-zoom-pop" onclick="fsZoomClose()"></div>
 
 <div id="fs-busy" class="sp-busy"><div class="sp-busy-text" id="fs-busy-text">Loading</div></div>
 
@@ -167,7 +196,7 @@ function goTo(screenId, _fromPopState) {
   }
 }
 window.addEventListener('popstate', function(e) { if (e.state && e.state.spgoGuard) return; goTo((e.state && e.state.spgoScreen) || 'screen-fs-home', true); });
-// Back-button floor: launched on its own -> the Momo home is the last back destination; launched inside SPGo -> back may return to SPGo (shared system, spgo-extras.js)
+// Back-button floor: launched on its own -> the 2Hs home is the last back destination; launched inside SPGo -> back may return to SPGo (shared system, spgo-extras.js)
 if (!(window.SPGo && SPGo.homeGuard && SPGo.homeGuard({ home: 'screen-fs-home' }))) {
   try { history.replaceState({ spgoScreen: 'screen-fs-home' }, '', location.pathname + location.hash); } catch(e) {}
 }
@@ -361,13 +390,18 @@ function fsToSuperPortal() { if (FS_LINKS['super-portal']) location.href = FS_LI
 const FS_STD  = ['SE','S','SW','E','C','W','NE','N','NW'];     // standard layout, row by row (south at the top)
 const FS_RING = ['SE','S','SW','W','NW','N','NE','E'];         // the 8 sectors clockwise, starting top-left
 const FS_CELL = [0,1,2,5,8,7,6,3];                             // grid cell of each ring position
+const FS_MON  = ['寅','卯','辰','巳','午','未','申','酉','戌','亥','子','丑'];   // fengshui months 1..12
 const FS_KEEP = 'momo_top';
-let fsData = null, fsYear = 0, fsTop = '', fsKeepOn = false, fsBusyOn = false, fsPicker = null;
+const FS_LUO = { C: 5, NW: 6, W: 7, NE: 8, S: 9, N: 1, SW: 2, E: 3, SE: 4 };   // the original Lo Shu (洛書) star of each sector
+const FS_LUO_IDX = {}; FS_STD.forEach(function (s, i) { FS_LUO_IDX[FS_LUO[s]] = i; });   // grid cell of each star in the Lo Shu
+let fsAnimId = 0;
+let fsData = null, fsTitle = '', fsMonth = 0, fsTop = '', fsKeepOn = false, fsBusyOn = false, fsPicker = null;
 
 function fsKept() { try { const v = localStorage.getItem(FS_KEEP) || ''; return FS_RING.indexOf(v) >= 0 ? v : ''; } catch (e) { return ''; } }
 function fsMix(h, p) { const n = parseInt(h.slice(1), 16); return '#' + [n >> 16, (n >> 8) & 255, n & 255].map(function (v) { return Math.round(v + (255 - v) * p).toString(16).padStart(2, '0'); }).join(''); }
 function fsStar(n) {
-  const b = document.createElement('button'); b.type = 'button'; b.className = 'sp-btn fs-star'; b.textContent = n;
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'sp-btn fs-star'; b.dataset.n = n; b.setAttribute('aria-label', 'Star ' + n);
+  const dg = document.createElement('span'); dg.className = 'fs-dig'; dg.style.setProperty('--dig', 'url(digits/' + n + '-' + Math.floor(Math.random() * 4) + '.png)'); b.appendChild(dg);
   const c = FS_COL[FS_EL[n]] || '#D6D9E0';
   // OVERRIDE of the shared pressable-button rule (Momo only): the colour of a star button follows its element (starcolors.txt)
   b.style.setProperty('--btn-bg', 'linear-gradient(145deg,' + fsMix(c, 0.45) + ',' + c + ')');
@@ -382,24 +416,94 @@ function fsLayout(top) {
   FS_RING.forEach(function (_, k) { cells[FS_CELL[k]] = FS_RING[(k + i - 1 + 8) % 8]; });
   return cells;
 }
-function fsDraw(el, top) { el.textContent = ''; fsLayout(top).forEach(function (s) { el.appendChild(fsStar(fsData.stars[s])); }); }
-function fsShow() {
-  document.getElementById('fs-title').textContent = 'Flying stars of ' + fsYear;
+function fsDraw(el, top) { el.textContent = ''; fsLayout(top).forEach(function (s) { const b = fsStar(fsData.stars[s]); b.onclick = function () { fsZoom(b); }; el.appendChild(b); }); }
+// press a star: it pops up big (same colours, same handwritten version)
+function fsZoom(b) {
+  const pop = document.getElementById('fs-zoom-pop'), z = b.cloneNode(true);
+  z.className = 'sp-btn fs-star fs-big'; z.onclick = null;
+  pop.textContent = ''; pop.appendChild(z); pop.style.display = 'flex';
+}
+function fsZoomClose() { document.getElementById('fs-zoom-pop').style.display = 'none'; }
+function fsPreload() { for (let n = 1; n <= 9; n++) for (let v = 0; v < 4; v++) new Image().src = 'digits/' + n + '-' + v + '.png'; }
+// ── Theatre: Lo Shu splash, and every chart starts as the Lo Shu then the stars fly to their places (looks only) ──
+function fsSplashDraw() {
+  const g = document.getElementById('fs-lo-grid'); g.textContent = '';
+  FS_STD.forEach(function (s) { const b = fsStar(FS_LUO[s]); b.style.cursor = 'pointer'; b.onclick = fsEnter; g.appendChild(b); });
+}
+function fsSleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+function fsAnimate() {
+  const lab = document.getElementById('fs-lo-label'), bs = Array.prototype.slice.call(document.getElementById('fs-grid').children);
+  lab.style.opacity = '0';
+  if (!bs[0].animate || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+  const my = ++fsAnimId, r0 = bs[0].getBoundingClientRect();
+  const px = bs[1].getBoundingClientRect().left - r0.left, py = bs[3].getBoundingClientRect().top - r0.top;
+  const plan = bs.map(function (b, i) {
+    const n = +b.dataset.n, l = FS_LUO_IDX[n], r = b.getBoundingClientRect();
+    return { b: b, n: n, lx: ((l % 3) - (i % 3)) * px, ly: (Math.floor(l / 3) - Math.floor(i / 3)) * py,
+             sx: innerWidth / 2 - (r.left + r.width / 2), sy: innerHeight / 2 - (r.top + r.height / 2) };
+  });
+  const T = function (x, y, s) { return 'translate(' + x + 'px,' + y + 'px)' + (s === undefined ? '' : ' scale(' + s + ')'); };
+  // 1) from tiny dots at the centre of the screen to full buttons, in the Lo Shu places
+  const a1 = plan.map(function (p) {
+    return p.b.animate([{ transform: T(p.sx, p.sy, 0.04), opacity: 0 }, { transform: T(p.lx, p.ly, 1), opacity: 1 }],
+      { duration: 900, delay: p.n * 60, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'both' });
+  });
+  Promise.all(a1.map(function (a) { return a.finished; })).then(function () {
+    if (my !== fsAnimId) return;
+    lab.style.opacity = '1';                               // 洛書
+    return fsSleep(1600).then(function () {
+      if (my !== fsAnimId) return;
+      lab.style.opacity = '0';
+      // 2) the stars fly to their places in this year / month
+      const a2 = plan.map(function (p) {
+        return p.b.animate([{ transform: T(p.lx, p.ly) }, { transform: 'none' }], { duration: 1100, delay: p.n * 40, easing: 'ease-in-out', fill: 'both' });
+      });
+      return Promise.all(a2.map(function (a) { return a.finished; })).then(function () {
+        plan.forEach(function (p) { p.b.getAnimations().forEach(function (a) { a.cancel(); }); });
+      });
+    });
+  }).catch(function () {});
+}
+function fsMonthLabel(m) { return FS_MON[m - 1] + ' (' + m + ')'; }
+function fsRender() {
+  document.getElementById('fs-lo-label').style.opacity = '0';
+  document.getElementById('fs-title').textContent = fsTitle;
   fsDraw(document.getElementById('fs-grid'), '');
   const t = fsTop || fsKept(), w = document.getElementById('fs-rot-wrap');
   if (t && t !== 'S') { document.getElementById('fs-rot-title').textContent = t + ' at the top'; fsDraw(document.getElementById('fs-grid2'), t); w.style.display = 'flex'; }
   else w.style.display = 'none';
-  document.getElementById('fs-out').style.display = 'flex';
 }
 function fsBusy(on, t) { fsBusyOn = on; document.getElementById('fs-busy-text').textContent = t || 'Loading'; document.getElementById('fs-busy').classList.toggle('show', on); }
-function fsLoad(y) {
-  if (fsBusyOn || (fsData && y === fsYear)) return;
-  const err = document.getElementById('fs-err'); err.style.display = 'none'; fsBusy(true, 'Loading');
-  const fail = function (m) { fsBusy(false); document.getElementById('fs-out').style.display = 'none'; err.textContent = m; err.style.display = 'block'; };
-  gasJsonp('action=flyingStars&year=' + y, function (d) {
-    if (!d || d.error || !d.stars) { fail('No chart found for ' + y + '.'); return; }
-    fsData = d; fsYear = y; fsBusy(false); fsShow();
+function fsErr(m) { const e = document.getElementById('fs-err'); e.textContent = m || ''; e.style.display = m ? 'block' : 'none'; }
+function fsLoad(q, title) {
+  if (fsBusyOn) return;
+  fsErr(''); fsBusy(true, 'Loading');
+  const fail = function (m) { fsBusy(false); fsErr(m); };
+  gasJsonp(q, function (d) {
+    if (!d || d.error || !d.stars) { fail('No chart found.'); return; }
+    fsData = d; fsTitle = title; fsBusy(false); fsRender(); goTo('screen-fs-chart'); fsAnimate();
   }, function () { fail('Error connecting. Try again.'); }, 20000);
+}
+function fsYearChart() { const y = fsPicker.get().y; fsLoad('action=flyingStars&year=' + y, 'Flying stars of ' + y); }
+function fsMonthChart() {
+  if (!fsMonth) { fsErr('Choose a month first.'); return; }
+  const y = fsPicker.get().y; fsLoad('action=flyingMonth&year=' + y + '&month=' + fsMonth, fsMonthLabel(fsMonth) + ' · ' + y);
+}
+
+// ── Month pop-up (寅 … 丑) ──
+function fsMonOpen() {
+  const body = document.getElementById('fs-mon-body'); body.textContent = '';
+  const g = document.createElement('div'); g.className = 'fs-mon-grid';
+  FS_MON.forEach(function (c, i) {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'sp-btn sp-choice' + (fsMonth === i + 1 ? ' is-on' : '');
+    b.textContent = fsMonthLabel(i + 1); b.onclick = function () { fsMonPick(i + 1); }; g.appendChild(b);
+  });
+  body.appendChild(g); document.getElementById('fs-mon-pop').style.display = 'flex';
+}
+function fsMonClose() { document.getElementById('fs-mon-pop').style.display = 'none'; }
+function fsMonPick(m) {
+  fsMonth = m; fsErr('');
+  const b = document.getElementById('fs-mon-btn'); b.textContent = fsMonthLabel(m); b.classList.add('is-set'); fsMonClose();
 }
 
 // ── Rotate: pick the sector that sits at the top (3x3 in the standard layout; centre = back to standard) ──
@@ -410,7 +514,7 @@ function fsKeepSet(on) {
 function fsRotPick(s) {
   if (s === 'C') { fsTop = ''; fsKeepSet(false); }
   else { fsTop = s; if (fsKeepOn) fsKeepSet(true); }
-  fsRotClose(); fsShow();
+  fsRotClose(); fsRender();
 }
 function fsRotOpen() {
   const body = document.getElementById('fs-rot-body'), cur = fsTop || fsKept(); body.textContent = '';
@@ -432,19 +536,21 @@ document.addEventListener('click', function(e) {
   const popup = document.getElementById('logout-popup');
   const corner = document.getElementById('profile-corner');
   if (popup && popup.style.display === 'flex' && corner && !popup.contains(e.target) && !corner.contains(e.target)) popup.style.display = 'none';
-  // the logo of the header goes back to the Momo home page from the inner screens
+  // the logo of the header goes back to the 2Hs home page from the inner screens
   if (e.target.closest && e.target.closest('.sp-header[data-home] .sp-header-logo')) goTo('screen-fs-home');
 });
 
 function fsStart() {
   fsKeepOn = !!fsKept();
+  fsPreload();
   fsPicker = SPGo.datePicker({ mount: document.getElementById('fs-picker'), years: { mode: 'center', center: new Date().getFullYear(), min: 1900, max: 2099 } });
-  // the shared picker has no "year chosen" event: watch its Year button (it is repainted every time a year is picked)
-  new MutationObserver(function () { fsLoad(fsPicker.get().y); }).observe(document.querySelector('#fs-picker .sp-dp-year'), { childList: true, characterData: true, subtree: true });
+  // the Month button (寅 … 丑) sits next to the shared Year button, same look
+  const mb = document.createElement('button'); mb.type = 'button'; mb.id = 'fs-mon-btn'; mb.className = 'sp-btn sp-dp-btn fs-mon'; mb.textContent = 'Month'; mb.onclick = fsMonOpen;
+  document.querySelector('#fs-picker .sp-dp-row').appendChild(mb);
   SPGo.splash({ list: 'splashes.txt', key: 'fs_last_splash', splash: 'fs-splash-bg' });   // empty splashes.txt = solid colour
   SPGo.footer();
   SPGo.header();
-  fsLoadTxt();
+  fsLoadTxt().then(fsSplashDraw);
   checkOAuthReturn();
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fsStart); else fsStart();
