@@ -1,11 +1,14 @@
 {
   "name": "Momo 桃",
   "short_name": "Momo",
-  "description": "Annual Flying Stars",
+  "description": "Y & M Flying Stars",
   "start_url": ".",
   "display": "fullscreen",
   "orientation": "portrait",
   "background_color": "#00004a",
   "theme_color": "#00004a",
-  "icons": []
+  "icons": [
+    { "src": "https://i.postimg.cc/j5LyQKm4/Cute-Shiba-Inu-Rice-Shop-Mascot-w-momo.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "https://i.postimg.cc/j5LyQKm4/Cute-Shiba-Inu-Rice-Shop-Mascot-w-momo.png", "sizes": "512x512", "type": "image/png" }
+  ]
 }
