@@ -1,4 +1,6 @@
 # Header_SubApp.txt (Go5.FengshuiMOMO) — the page headers (one page per line):   page-key | title | image link | sub-title
 # An empty part shows an em dash "—" and keeps its space. Optional:  scale | 0.7  = size of the page picture.
+# The header is the same on every page (Style Book: Header). A page whose three parts are all empty has NO header, so its first box sits under the profile corner.
 scale | 0.7
-screen-fs-home | — |  | —
+screen-fs-home | Momo 桃 | https://i.postimg.cc/j5LyQKm4/Cute-Shiba-Inu-Rice-Shop-Mascot-w-momo.png | Y & M Flying Stars
+screen-fs-chart | Momo 桃 | https://i.postimg.cc/j5LyQKm4/Cute-Shiba-Inu-Rice-Shop-Mascot-w-momo.png | Y & M Flying Stars
